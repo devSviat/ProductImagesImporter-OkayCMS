@@ -30,6 +30,12 @@ class ProductImagesImportHelper
     public const ON_MISSING_PRODUCT_SAVE = 'save';
     public const ON_MISSING_PRODUCT_SKIP = 'skip';
 
+    /** Розмір, вибраний у формі за замовчуванням; без запису в налаштуваннях перевірка вимкнена. */
+    public const string SETTING_MIN_IMAGE_SIZE = 'sviat__product_images_importer__min_image_size';
+
+    /** Мінімальна сторона фото, яку можна вибрати; 0 вимикає перевірку. */
+    public const array MIN_IMAGE_SIZES = [300, 500, 800, 1000, 1500];
+
     private const array ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
     private const MAX_FILE_SIZE = 10 * 1024 * 1024;
     private const MAX_ZIP_UNCOMPRESSED_SIZE = 100 * 1024 * 1024;
@@ -129,6 +135,14 @@ class ProductImagesImportHelper
         }
 
         return self::EXISTING_FILES_SKIP;
+    }
+
+    /** Лише значення зі списку MIN_IMAGE_SIZES, будь-що інше вимикає перевірку. */
+    public static function sanitizeMinImageSize(mixed $raw): int
+    {
+        $size = is_scalar($raw) ? (int) $raw : 0;
+
+        return in_array($size, self::MIN_IMAGE_SIZES, true) ? $size : 0;
     }
 
     public static function sanitizeMissingProductPolicy(?string $raw): string
@@ -272,6 +286,7 @@ class ProductImagesImportHelper
      * @param string      $existingFilesPolicy  одна з EXISTING_FILES_*
      * @param string      $missingProductPolicy одна з ON_MISSING_PRODUCT_*
      * @param string|null $importKey            ключ уже початого імпорту (наступна пачка файлів)
+     * @param int         $minImageSize         мінімальна сторона фото в пікселях, 0 без перевірки
      */
     public function processUploadedFiles(
         array $files,
@@ -280,7 +295,8 @@ class ProductImagesImportHelper
         array $filenameKeyRules = [],
         string $existingFilesPolicy = self::EXISTING_FILES_SKIP,
         string $missingProductPolicy = self::ON_MISSING_PRODUCT_SKIP,
-        ?string $importKey = null
+        ?string $importKey = null,
+        int $minImageSize = 0
     ): array {
         $result = [
             'success' => [],
@@ -342,7 +358,8 @@ class ProductImagesImportHelper
                 $missingProductPolicy,
                 $openZips,
                 $result['import_key'],
-                $result
+                $result,
+                $minImageSize
             );
         } finally {
             foreach ($openZips as $zip) {
@@ -677,7 +694,8 @@ class ProductImagesImportHelper
         string $missingProductPolicy,
         array $openZips,
         string $importKey,
-        array &$result
+        array &$result,
+        int $minImageSize
     ): void {
         if ($candidates === []) {
             return;
@@ -705,7 +723,7 @@ class ProductImagesImportHelper
             }
 
             $content = $this->readCandidate($cand, $openZips);
-            $invalidReason = $content === null ? 'Не вдалося прочитати файл' : self::describeInvalidImage($content);
+            $invalidReason = $content === null ? 'Не вдалося прочитати файл' : self::describeInvalidImage($content, $minImageSize);
             if ($invalidReason !== null) {
                 $result['errors'][] = $cand['displayName'] . ': ' . $invalidReason;
                 $this->logOutcome($result, $importKey, $cand['displayName'], null, null, 'error', 'rejected', $attachMode, $existingFilesPolicy, $invalidReason);
@@ -922,7 +940,7 @@ class ProductImagesImportHelper
      * Розширення каже лише, як файл назвали. Не-зображення в режимі «Перезаписати»
      * знищило б справжнє фото, а нарізка на ньому однаково впала б.
      */
-    private static function describeInvalidImage(string $content): ?string
+    private static function describeInvalidImage(string $content, int $minImageSize): ?string
     {
         if (strlen($content) > self::MAX_FILE_SIZE) {
             return 'Файл занадто великий (макс. 10MB)';
@@ -931,6 +949,11 @@ class ProductImagesImportHelper
         $info = @getimagesizefromstring($content);
         if ($info === false || !in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_GIF, IMAGETYPE_WEBP], true)) {
             return 'Файл не є зображенням JPG, PNG, GIF або WebP';
+        }
+
+        [$width, $height] = $info;
+        if ($minImageSize > 0 && ($width < $minImageSize || $height < $minImageSize)) {
+            return sprintf('Фото замале: %d×%d, потрібно від %d×%d', $width, $height, $minImageSize, $minImageSize);
         }
 
         return null;
