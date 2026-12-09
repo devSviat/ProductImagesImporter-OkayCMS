@@ -298,6 +298,21 @@
                                 </label>
                             </div>
                         </div>
+
+                        <div class="heading_label mt-1">
+                            <span>{$btr->sviat__product_images_importer__min_image_size|escape}</span>
+                            <i class="fn_tooltips" title="{$btr->sviat__product_images_importer__min_image_size_hint|escape}">
+                                {include file='svg_icon.tpl' svgId='icon_tooltips'}
+                            </i>
+                        </div>
+                        <div style="max-width: 280px;">
+                        <select name="min_image_size" class="selectpicker form-control">
+                            <option value="0"{if $pii_min_image_size == 0} selected{/if}>{$btr->sviat__product_images_importer__min_image_size_off|escape}</option>
+                            {foreach $pii_min_image_sizes as $size}
+                                <option value="{$size}"{if $pii_min_image_size == $size} selected{/if}>{$size}×{$size}</option>
+                            {/foreach}
+                        </select>
+                        </div>
                     </div>
                 </div>
                 <div class="boxed_footer">

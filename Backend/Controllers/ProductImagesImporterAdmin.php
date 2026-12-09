@@ -42,6 +42,16 @@ class ProductImagesImporterAdmin extends IndexAdmin
         $missingProductPolicy = ProductImagesImportHelper::sanitizeMissingProductPolicy($missingProductPolicyRaw);
         $this->design->assign('pii_missing_product_policy', $missingProductPolicy);
 
+        $minImageSizeDefault = ProductImagesImportHelper::sanitizeMinImageSize(
+            $this->settings->get(ProductImagesImportHelper::SETTING_MIN_IMAGE_SIZE)
+        );
+        // Без поля у формі береться значення з налаштувань, а не «вимкнено».
+        $minImageSize = $request->post('upload_images') && isset($_POST['min_image_size'])
+            ? ProductImagesImportHelper::sanitizeMinImageSize($_POST['min_image_size'])
+            : $minImageSizeDefault;
+        $this->design->assign('pii_min_image_sizes', ProductImagesImportHelper::MIN_IMAGE_SIZES);
+        $this->design->assign('pii_min_image_size', $minImageSize);
+
         if ($request->post('upload_images')) {
             $attachMode = $request->post('attach_mode', 'string') ?: ProductImagesImportHelper::ATTACH_NONE;
             if (!ProductImagesImportHelper::isValidAttachMode($attachMode)) {
@@ -94,7 +104,8 @@ class ProductImagesImporterAdmin extends IndexAdmin
                     $filenameKeyRulesForUpload,
                     $existingFilesPolicy,
                     $missingProductPolicy,
-                    $importKey
+                    $importKey,
+                    $minImageSize
                 );
 
                 // PHP мовчки відкидає файли понад max_file_uploads: помилки в $_FILES нема,

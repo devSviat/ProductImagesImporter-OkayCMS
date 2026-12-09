@@ -152,9 +152,10 @@ abstract class ImportFixture extends TestCase
         string $attachMode,
         string $existingPolicy,
         string $missingPolicy = ProductImagesImportHelper::ON_MISSING_PRODUCT_SKIP,
-        array $rules = []
+        array $rules = [],
+        int $minImageSize = 0
     ): array {
-        return $this->helper()->processUploadedFiles($files, $attachMode, null, $rules, $existingPolicy, $missingPolicy);
+        return $this->helper()->processUploadedFiles($files, $attachMode, null, $rules, $existingPolicy, $missingPolicy, null, $minImageSize);
     }
 
     private function tableMock(string $class, string $table): object

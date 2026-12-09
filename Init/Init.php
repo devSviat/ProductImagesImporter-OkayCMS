@@ -13,20 +13,24 @@ class Init extends AbstractInit
     public function install()
     {
         $this->migrateImportLogTable();
-        $this->setBackendMainController('ProductImagesImporterAdmin');
+        $this->setBackendMainController('ProductImagesImporterSettingsAdmin');
     }
 
     public function update_1_1_0()
     {
         $this->migrateImportLogTable();
+        // Зі списку модулів тепер відкривається сторінка налаштувань, а не імпорт.
+        $this->setBackendMainController('ProductImagesImporterSettingsAdmin');
     }
 
     public function init()
     {
         $this->registerBackendController('ProductImagesImporterAdmin');
         $this->registerBackendController('ProductImagesImportLogAdmin');
+        $this->registerBackendController('ProductImagesImporterSettingsAdmin');
         $this->addBackendControllerPermission('ProductImagesImporterAdmin', self::PERMISSION);
         $this->addBackendControllerPermission('ProductImagesImportLogAdmin', self::PERMISSION);
+        $this->addBackendControllerPermission('ProductImagesImporterSettingsAdmin', self::PERMISSION);
     }
 
     private function migrateImportLogTable(): void
